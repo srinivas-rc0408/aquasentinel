@@ -1241,44 +1241,15 @@ app.post("/api/analyze-image", async (req, res) => {
 
   } catch (error) {
     console.error("Analysis Error:", error);
-    // Fallback detection result when API key is unconfigured or AI API call fails
-    const fallbackDetections = [
-      {
-        type: "Crack",
-        confidence: 93.5,
-        severity: "HIGH",
-        color: "#ff1744",
-        solutionEnglish: "Apply high-grade underwater sealant and monitor pressure differentials.",
-        solutionKannada: "ಉನ್ನತ ಮಟ್ಟದ ನೀರೊಳಗಿನ ಸೀಲಾಂಟ್ ಅನ್ವಯಿಸಿ ಮತ್ತು ಒತ್ತಡದ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಿ."
-      },
-      {
-        type: "Algae",
-        confidence: 87.2,
-        severity: "MEDIUM",
-        color: "#ff9800",
-        solutionEnglish: "Schedule bio-cleaning and water treatment filtration cycle.",
-        solutionKannada: "ಜೈವಿಕ ಶುಚಿಗೊಳಿಸುವಿಕೆ ಮತ್ತು ನೀರು ಸಂಸ್ಕರಣೆ ಶೋಧನೆ ಚಕ್ರವನ್ನು ನಿಗದಿಪಡಿಸಿ."
-      }
-    ];
-    const fallbackResult = {
-      detections: fallbackDetections,
-      overallCondition: "NEEDS ATTENTION",
-      accuracy: 90.4
-    };
-    const historyItem = {
-      id: Date.now().toString(),
-      image: req.body.image || "https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=900",
-      missionName: safeMissionName,
-      inspectionArea: safeInspectionArea,
-      timestamp: new Date().toISOString(),
-      ...fallbackResult
-    };
-    try {
-      await saveHistoryItem(historyItem);
-    } catch (saveErr) {
-      console.error("Failed to save history fallback item:", saveErr);
-    }
-    return res.json({ success: true, data: fallbackResult, historyItem, fallback: true });
+    // Do NOT invent a result. This path used to return a hard-coded
+    // "Crack 93.5%" / "Algae 87.2%" detection with success:true AND write it
+    // into the inspection history, so a failed AI call became a permanent
+    // fake record that looked identical to a real one.
+    return res.status(502).json({
+      success: false,
+      error: "ANALYSIS_UNAVAILABLE",
+      message: "Analysis unavailable, try again",
+    });
   }
 });
 

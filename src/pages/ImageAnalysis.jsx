@@ -152,7 +152,7 @@ export default function ImageAnalysis() {
                 });
                 fetchHistory(); // Refresh history list
             } else {
-                toast.error("Analysis failed: " + (data.message || "Unknown error"));
+                toast.error(data.message || "Analysis unavailable, try again");
             }
         } catch (e) {
             console.error("Analysis error", e);
