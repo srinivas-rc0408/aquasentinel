@@ -1364,7 +1364,7 @@ app.post("/api/maps-grounding", async (req, res) => {
 
     const aiClient = getAI();
     const response = await aiClient.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-2.5-flash",
       contents: `You are an AI Assistant for a Submersible Micro Robot Mission Control System.
 The robot is currently deployed at latitude ${lat}, longitude ${lng}.
 User query: ${userPrompt}
