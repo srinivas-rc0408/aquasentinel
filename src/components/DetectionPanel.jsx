@@ -18,7 +18,7 @@ export default function DetectionPanel({ data }) {
         </div>
         <div className="stat-box">
           <h3>{data?.accuracy == null ? 'not available' : data.accuracy + '%'}</h3>
-          <p>Accuracy</p>
+          <p>AI confidence</p>
         </div>
         <div className="stat-box">
           <h3 style={{

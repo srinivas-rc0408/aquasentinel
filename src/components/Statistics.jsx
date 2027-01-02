@@ -26,7 +26,10 @@ export default function Statistics() {
              if (data && Array.isArray(data) && data.length > 0) {
                  const totalImages = data.length;
                  const totalAnomalies = data.reduce((acc, curr) => acc + (curr.detections?.length || 0), 0);
-                 const avgAcc = data.reduce((acc, curr) => acc + (curr.accuracy || 0), 0) / totalImages;
+                 const scored = data.filter((d) => d.accuracy !== null && d.accuracy !== undefined);
+                 const avgAcc = scored.length
+                     ? scored.reduce((acc, curr) => acc + curr.accuracy, 0) / scored.length
+                     : 0;
                  
                  const critical = data.filter(d => d.overallCondition === 'CRITICAL').length;
                  const good = data.filter(d => d.overallCondition === 'GOOD').length;
@@ -67,7 +70,7 @@ export default function Statistics() {
       bg: "rgba(255, 152, 0, 0.15)"
     },
     {
-      title: "Avg Accuracy",
+      title: "Avg AI confidence",
       value: `${statsData.avgAccuracy}%`,
       icon: <Target size={26} />,
       color: "#22d3ee",

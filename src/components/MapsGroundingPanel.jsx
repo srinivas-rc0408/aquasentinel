@@ -74,7 +74,7 @@ export default function MapsGroundingPanel() {
                             Google Maps Site Intelligence
                         </h3>
                         <p style={{ margin: 0, fontSize: "12px", color: "#93a1bc" }}>
-                            Grounded in real-time Google Maps data via Gemini 3.5 Flash
+                            Grounded in real-time Google Maps data via Gemini 3.5 Flash-Lite
                         </p>
                     </div>
                 </div>
@@ -206,7 +206,7 @@ export default function MapsGroundingPanel() {
                     gap: "10px"
                 }}>
                     <RefreshCw size={28} style={{ animation: "spin 1s linear infinite", color: "#22d3ee" }} />
-                    <div>Retrieving real-time spatial data via <strong>Gemini 3.5 Flash</strong> + <strong>Google Maps Grounding</strong>...</div>
+                    <div>Retrieving real-time spatial data via <strong>Gemini 3.5 Flash-Lite</strong> + <strong>Google Maps Grounding</strong>...</div>
                 </div>
             )}
 

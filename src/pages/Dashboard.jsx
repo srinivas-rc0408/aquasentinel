@@ -120,7 +120,6 @@ export default function Dashboard() {
                     </p>
                     <div className="system-info">
                         <span>Objects : 12</span>
-                        <span>Accuracy : 98.4%</span>
                     </div>
                     <button style={{ marginTop: 'auto' }}>
                         OPEN AI SYSTEM →

@@ -18,7 +18,9 @@ Be clear about this before demoing it:
 
 - **Sensor readings in the public demo are simulated.** pH, temperature,
   turbidity, depth and battery are generated values, not live telemetry.
-- **Defect detection is Gemini 2.5 Flash**, prompted per image. It is not a
+- **Detection accuracy has not been measured on a labelled dataset.** The
+  percentage shown in the UI is the model's own confidence, not a measured score.
+- **Defect detection is Gemini 3.5 Flash-Lite**, prompted per image. It is not a
   custom-trained model, and there is no trained detector in this repository.
 - If the AI call fails, the API returns an error and saves nothing. It does
   **not** invent a detection.
@@ -27,7 +29,7 @@ Be clear about this before demoing it:
 
 ## Stack
 
-React 19, TypeScript, Express, PostgreSQL (Neon), Gemini 2.5 Flash,
+React 19, TypeScript, Express, PostgreSQL (Neon), Gemini 3.5 Flash-Lite,
 ESP32-CAM, Leaflet, Three.js.
 
 ## Running it

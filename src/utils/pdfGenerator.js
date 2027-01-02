@@ -111,8 +111,8 @@ export const generateInspectionReport = async (item) => {
         doc.setTextColor(220, 38, 38);
     }
     const acc = (item.accuracy === null || item.accuracy === undefined)
-        ? 'accuracy not measured'
-        : `${item.accuracy}% Accuracy`;
+        ? 'AI confidence not reported'
+        : `${item.accuracy}% AI confidence`;
     doc.text(`${item.overallCondition || 'NEEDS ATTENTION'} (${acc})`, 138, yPos + 41);
 
     yPos += 60;
