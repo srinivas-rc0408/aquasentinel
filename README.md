@@ -52,6 +52,8 @@ Every variable in `.env.example`:
 | `VITE_SUPABASE_URL` | Supabase project URL (client-side). |
 | `VITE_SUPABASE_ANON_KEY` | Supabase anon key (client-side). |
 | `HF_API_TOKEN` | Hugging Face token. |
+| `DATABASE_URL` | Neon Postgres connection string for the inspection history. Without it history is in-memory and lost on restart. |
+| `JWT_SECRET` | Signs the session token from `/api/auth/login`. Leave empty only for local development; the server warns and uses an insecure default. |
 
 The ESP32-CAM proxy only accepts private network addresses, so it cannot be
 pointed at an arbitrary host.

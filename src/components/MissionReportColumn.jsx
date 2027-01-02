@@ -175,7 +175,7 @@ export default function MissionReportColumn() {
       lng,
       image,
       overallCondition,
-      accuracy: 96.8,
+      accuracy: null,   // not measured: the analysis does not return one
       timestamp: new Date().toISOString(),
       defectType,
       errorDetail,
@@ -184,7 +184,7 @@ export default function MissionReportColumn() {
         {
           type: defectType,
           severity,
-          confidence: 96.8,
+          confidence: null, // not measured: the analysis does not return one
           color: severity === "CRITICAL" ? "#ef4444" : "#f59e0b",
           solutionEnglish: solutionDetail,
           errorDetail: errorDetail
@@ -221,7 +221,7 @@ export default function MissionReportColumn() {
       lng,
       image,
       overallCondition,
-      accuracy: 96.8,
+      accuracy: null,   // not measured: the analysis does not return one
       timestamp: new Date().toISOString(),
       defectType,
       errorDetail,
@@ -230,7 +230,7 @@ export default function MissionReportColumn() {
         {
           type: defectType,
           severity,
-          confidence: 96.8,
+          confidence: null, // not measured: the analysis does not return one
           solutionEnglish: solutionDetail,
           errorDetail: errorDetail
         }
