@@ -65,7 +65,7 @@ function InspectionPanel() {
                         <Clock size={14} color="#22d3ee" /> 
                         {new Date(latestItem.timestamp).toLocaleTimeString()}
                     </div>
-                    <div style={{ fontSize: '14px', fontWeight: 'bold' }}>Acc: {latestItem.accuracy}%</div>
+                    <div style={{ fontSize: '14px', fontWeight: 'bold' }}>Acc: {latestItem.accuracy == null ? 'not available' : latestItem.accuracy + '%'}</div>
                  </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

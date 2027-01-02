@@ -5,6 +5,7 @@ import https from "https";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import fsLib from "fs";
+import os from "os";
 import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
@@ -697,10 +698,40 @@ app.post("/capture", (req, res) => {
 // ==========================================================
 // MEDIA STORAGE API (Images & Videos)
 // ==========================================================
-const mediaDir = path.join(process.cwd(), 'public', 'media');
-if (!fsLib.existsSync(mediaDir)) {
-  fsLib.mkdirSync(mediaDir, { recursive: true });
+// Vercel's filesystem is read-only except for os.tmpdir(). This block used to
+// run mkdirSync on public/media at module scope, so the mkdir threw during
+// cold start and every /api/* route answered FUNCTION_INVOCATION_FAILED —
+// the whole backend, not just the media routes. Pick a writable base, and
+// never let a failed mkdir or write take the process down.
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const WRITABLE_BASE = IS_SERVERLESS ? path.join(os.tmpdir(), 'aquasentinel') : process.cwd();
+
+/** mkdir -p that reports failure instead of throwing. */
+function ensureDir(dir: string): boolean {
+  try {
+    if (!fsLib.existsSync(dir)) fsLib.mkdirSync(dir, { recursive: true });
+    return true;
+  } catch (e) {
+    logger.error(`could not create ${dir}; writes there will be skipped`, e);
+    return false;
+  }
 }
+
+/** Write that reports failure instead of throwing. */
+function safeWrite(target: string, data: Buffer | string, append = false): boolean {
+  try {
+    if (!ensureDir(path.dirname(target))) return false;
+    if (append) fsLib.appendFileSync(target, data);
+    else fsLib.writeFileSync(target, data);
+    return true;
+  } catch (e) {
+    logger.error(`write failed: ${target}`, e);
+    return false;
+  }
+}
+
+const mediaDir = path.join(WRITABLE_BASE, 'public', 'media');
+ensureDir(mediaDir);
 
 app.get("/api/media", (req, res) => {
   try {
@@ -751,7 +782,7 @@ app.post("/api/media/upload", (req, res) => {
     const buffer = Buffer.from(base64Content, "base64");
     const targetPath = path.join(mediaDir, safeName);
 
-    fsLib.writeFileSync(targetPath, buffer);
+    if (!safeWrite(targetPath, buffer)) return res.status(503).json({ success: false, message: 'Storage unavailable on this host' });
     logger.info(`Saved media file to backend: ${safeName} (${buffer.length} bytes)`);
 
     const stats = fsLib.statSync(targetPath);
@@ -789,9 +820,9 @@ app.post("/api/media/upload-chunk", (req, res) => {
     const buffer = Buffer.from(chunk, "base64");
     
     if (index === 0) {
-      fsLib.writeFileSync(targetPath, buffer);
+      if (!safeWrite(targetPath, buffer)) return res.status(503).json({ success: false, message: 'Storage unavailable on this host' });
     } else {
-      fsLib.appendFileSync(targetPath, buffer);
+      if (!safeWrite(targetPath, buffer, true)) return res.status(503).json({ success: false, message: 'Storage unavailable on this host' });
     }
     
     if (index === total - 1) {
@@ -999,7 +1030,7 @@ const handleCamSnapshot = async (req: express.Request, res: express.Response) =>
       streamRes.on("data", (chunk) => chunks.push(chunk));
       streamRes.on("end", () => {
         const fullBuffer = Buffer.concat(chunks);
-        fsLib.writeFileSync(targetPath, fullBuffer);
+        if (!safeWrite(targetPath, fullBuffer)) return res.status(503).json({ success: false, message: 'Storage unavailable on this host' });
         logger.info(`Saved ESP32-CAM snapshot to ${targetPath}`);
 
         if (!res.headersSent) {
@@ -1241,44 +1272,15 @@ app.post("/api/analyze-image", async (req, res) => {
 
   } catch (error) {
     console.error("Analysis Error:", error);
-    // Fallback detection result when API key is unconfigured or AI API call fails
-    const fallbackDetections = [
-      {
-        type: "Crack",
-        confidence: 93.5,
-        severity: "HIGH",
-        color: "#ff1744",
-        solutionEnglish: "Apply high-grade underwater sealant and monitor pressure differentials.",
-        solutionKannada: "ಉನ್ನತ ಮಟ್ಟದ ನೀರೊಳಗಿನ ಸೀಲಾಂಟ್ ಅನ್ವಯಿಸಿ ಮತ್ತು ಒತ್ತಡದ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಿ."
-      },
-      {
-        type: "Algae",
-        confidence: 87.2,
-        severity: "MEDIUM",
-        color: "#ff9800",
-        solutionEnglish: "Schedule bio-cleaning and water treatment filtration cycle.",
-        solutionKannada: "ಜೈವಿಕ ಶುಚಿಗೊಳಿಸುವಿಕೆ ಮತ್ತು ನೀರು ಸಂಸ್ಕರಣೆ ಶೋಧನೆ ಚಕ್ರವನ್ನು ನಿಗದಿಪಡಿಸಿ."
-      }
-    ];
-    const fallbackResult = {
-      detections: fallbackDetections,
-      overallCondition: "NEEDS ATTENTION",
-      accuracy: 90.4
-    };
-    const historyItem = {
-      id: Date.now().toString(),
-      image: req.body.image || "https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=900",
-      missionName: safeMissionName,
-      inspectionArea: safeInspectionArea,
-      timestamp: new Date().toISOString(),
-      ...fallbackResult
-    };
-    try {
-      await saveHistoryItem(historyItem);
-    } catch (saveErr) {
-      console.error("Failed to save history fallback item:", saveErr);
-    }
-    return res.json({ success: true, data: fallbackResult, historyItem, fallback: true });
+    // Do NOT invent a result. This path used to return a hard-coded
+    // "Crack 93.5%" / "Algae 87.2%" detection with success:true AND write it
+    // into the inspection history, so a failed AI call became a permanent
+    // fake record that looked identical to a real one.
+    return res.status(502).json({
+      success: false,
+      error: "ANALYSIS_UNAVAILABLE",
+      message: "Analysis unavailable, try again",
+    });
   }
 });
 
@@ -1543,7 +1545,7 @@ let usersDB = [
         referenceFace: null
     }
 ];
-const usersDbPath = path.join(process.cwd(), 'users_db.json');
+const usersDbPath = path.join(WRITABLE_BASE, 'users_db.json');
 if (fsLib.existsSync(usersDbPath)) {
     try {
         usersDB = JSON.parse(fsLib.readFileSync(usersDbPath, 'utf8'));
@@ -1552,7 +1554,9 @@ if (fsLib.existsSync(usersDbPath)) {
     }
 }
 function saveUsersDB() {
-    fsLib.writeFileSync(usersDbPath, JSON.stringify(usersDB, null, 2));
+    // Never throw: on a read-only host this is best-effort, and a failure here
+    // must not take down the request that triggered it.
+    safeWrite(usersDbPath, JSON.stringify(usersDB, null, 2));
 }
 
 

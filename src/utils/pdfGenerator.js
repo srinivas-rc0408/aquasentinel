@@ -110,7 +110,10 @@ export const generateInspectionReport = async (item) => {
     } else {
         doc.setTextColor(220, 38, 38);
     }
-    doc.text(`${item.overallCondition || 'NEEDS ATTENTION'} (${item.accuracy || 95}% Accuracy)`, 138, yPos + 41);
+    const acc = (item.accuracy === null || item.accuracy === undefined)
+        ? 'accuracy not measured'
+        : `${item.accuracy}% Accuracy`;
+    doc.text(`${item.overallCondition || 'NEEDS ATTENTION'} (${acc})`, 138, yPos + 41);
 
     yPos += 60;
 

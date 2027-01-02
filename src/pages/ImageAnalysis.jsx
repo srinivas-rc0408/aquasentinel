@@ -128,7 +128,16 @@ export default function ImageAnalysis() {
                 body: JSON.stringify({ image: imgSrc, missionName, inspectionArea })
             });
             if (!res.ok) {
-                toast.error("Analysis failed with HTTP " + res.status);
+                // The server sends a human message with the failure (e.g.
+                // "Analysis unavailable, try again"). Show that, not "HTTP 502".
+                let msg = "Analysis unavailable, try again";
+                try {
+                    const body = await res.clone().json();
+                    if (body && body.message) msg = body.message;
+                } catch {
+                    /* non-JSON error body — keep the default message */
+                }
+                toast.error(msg);
                 return;
             }
             const contentType = res.headers.get("content-type") || "";
@@ -146,13 +155,13 @@ export default function ImageAnalysis() {
             if (data.success && data.data) {
                 setAnalysisData({
                    objects: data.data.detections?.length || 0,
-                   accuracy: data.data.accuracy || 95,
+                   accuracy: (data.data.accuracy ?? null),
                    condition: data.data.overallCondition || "ANALYZED",
                    detections: data.data.detections || []
                 });
                 fetchHistory(); // Refresh history list
             } else {
-                toast.error("Analysis failed: " + (data.message || "Unknown error"));
+                toast.error(data.message || "Analysis unavailable, try again");
             }
         } catch (e) {
             console.error("Analysis error", e);
@@ -168,7 +177,7 @@ export default function ImageAnalysis() {
         setImageSource(item.image);
         setAnalysisData({
            objects: item.detections?.length || 0,
-           accuracy: item.accuracy || 95,
+           accuracy: (item.accuracy ?? null),
            condition: item.overallCondition || "ANALYZED",
            detections: item.detections || []
         });
