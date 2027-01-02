@@ -1201,7 +1201,7 @@ app.post("/api/analyze-image", async (req, res) => {
     }
 
     const response = await getAI().models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: {
         parts: [
           {
@@ -1364,7 +1364,7 @@ app.post("/api/maps-grounding", async (req, res) => {
 
     const aiClient = getAI();
     const response = await aiClient.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: `You are an AI Assistant for a Submersible Micro Robot Mission Control System.
 The robot is currently deployed at latitude ${lat}, longitude ${lng}.
 User query: ${userPrompt}
